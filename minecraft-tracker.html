@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⛏ Block Tracker</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap');
+:root {
+  --bg:#0d1117;--surface:#161b22;--surface2:#21262d;--border:#30363d;
+  --accent:#3fb950;--warn:#d29922;--danger:#f85149;--text:#e6edf3;--muted:#8b949e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'VT323',monospace;font-size:20px;min-height:100vh;background-image:radial-gradient(ellipse at top,#0f2417 0%,transparent 60%)}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50}
+.logo{font-family:'Press Start 2P',monospace;font-size:12px;color:var(--accent);text-shadow:0 0 20px #3fb95055}
+.logo span{color:var(--muted);font-size:9px;display:block;margin-top:5px;font-family:'VT323',monospace}
+.hactions{margin-left:auto;display:flex;gap:10px;align-items:center}
+.badge{font-family:'Press Start 2P',monospace;font-size:7px;padding:5px 10px;border:1px solid}
+.badge.ok{color:var(--accent);border-color:var(--accent);background:#3fb95015}
+.badge.no{color:var(--danger);border-color:var(--danger);background:#f8514915}
+.prog-sec{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 32px}
+.prog-hd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:18px}
+.prog-pct{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--accent)}
+.bar-track{height:18px;background:#0d1117;border:1px solid var(--border);overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,#238636,#3fb950);transition:width .5s cubic-bezier(.4,0,.2,1);position:relative}
+.bar-fill::after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0,transparent 10px,rgba(0,0,0,.1) 10px,rgba(0,0,0,.1) 12px)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;padding:20px 32px}
+.stat{background:var(--surface);border:1px solid var(--border);padding:14px 18px}
+.stat-l{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--muted);margin-bottom:8px}
+.stat-v{font-size:30px;line-height:1}
+.stat-v.g{color:var(--accent)}.stat-v.y{color:var(--warn)}.stat-v.r{color:var(--danger)}
+.toolbar{padding:0 32px 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{font-family:'Press Start 2P',monospace;font-size:8px;padding:10px 16px;border:1px solid;cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:active{transform:scale(.97)}
+.btn-g{background:#238636;border-color:#3fb950;color:#fff}.btn-g:hover{background:#2ea043}
+.btn-o{background:transparent;border-color:var(--border);color:var(--text)}.btn-o:hover{border-color:var(--accent);color:var(--accent)}
+.search{margin-left:auto;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'VT323',monospace;font-size:20px;padding:8px 14px;outline:none;width:220px;transition:border-color .2s}
+.search:focus{border-color:var(--accent)}
+.table-wrap{padding:0 32px 32px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+thead th{font-family:'Press Start 2P',monospace;font-size:7px;color:var(--muted);padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:hover{background:var(--surface)}
+tbody tr.done{opacity:.55}
+td{padding:10px 14px;vertical-align:middle}
+.bname{font-size:21px}
+.num{font-size:22px}.num.y{color:var(--warn)}.num.g{color:var(--accent)}.num.r{color:var(--danger)}.num.done{color:var(--accent)}
+.rbar{width:100px}.rtrack{height:10px;background:#0d1117;border:1px solid var(--border);overflow:hidden}
+.rfill{height:100%;transition:width .4s}
+.rpct{font-size:15px;color:var(--muted);margin-top:2px}
+.addctrl{display:flex;gap:6px;align-items:center}
+.addnum{width:72px;background:var(--surface);border:1px solid var(--border);color:var(--text);font-family:'VT323',monospace;font-size:20px;padding:5px 8px;text-align:right;outline:none;transition:border-color .2s}
+.addnum:focus{border-color:var(--accent)}
+.addbtn{background:#238636;border:1px solid #3fb950;color:#fff;cursor:pointer;font-family:'Press Start 2P',monospace;font-size:8px;padding:7px 10px;transition:background .15s;white-space:nowrap}
+.addbtn:hover{background:#2ea043}.addbtn:active{transform:scale(.96)}
+.delbtn{background:transparent;border:1px solid #30363d;color:var(--danger);cursor:pointer;font-size:16px;padding:4px 8px;transition:all .15s}
+.delbtn:hover{border-color:var(--danger)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+.overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--surface);border:1px solid var(--accent);box-shadow:0 0 40px #3fb95022;padding:28px 32px;width:480px;max-width:95vw;transform:translateY(16px);transition:transform .2s}
+.overlay.open .modal{transform:translateY(0)}
+.modal h2{font-family:'Press Start 2P',monospace;font-size:10px;color:var(--accent);margin-bottom:20px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-family:'Press Start 2P',monospace;font-size:7px;color:var(--muted);margin-bottom:6px}
+.fg input,.fg textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:'VT323',monospace;font-size:20px;padding:8px 12px;outline:none;transition:border-color .2s}
+.fg input:focus,.fg textarea:focus{border-color:var(--accent)}
+.fg textarea{height:130px;resize:vertical}
+.mhint{font-size:16px;color:var(--muted);margin-bottom:14px;line-height:1.6}
+.mactions{display:flex;gap:10px;justify-content:flex-end;margin-top:20px}
+.empty{text-align:center;padding:60px;color:var(--muted);font-size:22px}
+.toasts{position:fixed;bottom:20px;right:20px;display:flex;flex-direction:column;gap:8px;z-index:999}
+.toast{background:var(--surface);border:1px solid var(--accent);padding:10px 18px;font-size:18px;box-shadow:0 4px 16px rgba(0,0,0,.5);animation:tin .2s ease,tout .3s ease 2.5s forwards}
+.toast.err{border-color:var(--danger)}
+@keyframes tin{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes tout{to{transform:translateX(110%);opacity:0}}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--bg)}::-webkit-scrollbar-thumb{background:var(--border)}::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+@media(max-width:600px){header{padding:12px 16px}.stats{padding:14px 16px}.toolbar{padding:0 16px 14px}.table-wrap{padding:0 16px 24px}.rbar{display:none}.logo{font-size:9px}.search{width:140px}}
+</style>
+</head>
+<body>
+
+<!-- PASSWORD MODAL -->
+<div class="overlay open" id="m-pw">
+  <div class="modal">
+    <h2>🔒 PASSWORT</h2>
+    <p class="mhint">Gib das Passwort ein um die App zu nutzen.</p>
+    <div class="fg"><input type="password" id="pw-in" placeholder="Passwort..." onkeydown="if(event.key==='Enter')checkPw()"></div>
+    <div style="color:var(--danger);font-size:17px;margin-top:4px;display:none" id="pw-err">❌ Falsches Passwort!</div>
+    <div class="mactions"><button class="btn btn-g" onclick="checkPw()">EINLOGGEN →</button></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" style="display:none">
+  <header>
+    <div class="logo">⛏ BLOCK TRACKER <span>MC-Stach-Schematic</span></div>
+    <div class="hactions">
+      <span class="badge no" id="sbadge">VERBINDE...</span>
+      <button class="btn btn-o" onclick="showImport()">📋 IMPORT</button>
+      <button class="btn btn-g" onclick="showAdd()">+ BLOCK</button>
+    </div>
+  </header>
+
+  <div class="prog-sec">
+    <div class="prog-hd">
+      <span>Gesamtfortschritt</span>
+      <span class="prog-pct" id="ppct">0%</span>
+    </div>
+    <div class="bar-track"><div class="bar-fill" id="gbar" style="width:0%"></div></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-l">GESAMT BENÖTIGT</div><div class="stat-v" id="s-total">0</div></div>
+    <div class="stat"><div class="stat-l">GESAMMELT</div><div class="stat-v g" id="s-col">0</div></div>
+    <div class="stat"><div class="stat-l">FEHLT NOCH</div><div class="stat-v y" id="s-miss">0</div></div>
+    <div class="stat"><div class="stat-l">BLÖCKE FERTIG ✓</div><div class="stat-v g" id="s-done">0/0</div></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn btn-o" onclick="loadBlocks()">↻ RELOAD</button>
+    <input class="search" type="text" placeholder="🔍 Suchen..." id="sinput" oninput="render()">
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>BLOCK</th><th>BENÖTIGT</th><th>GESAMMELT</th><th>FEHLT</th><th>FORTSCHRITT</th><th>MENGE HINZUFÜGEN</th><th></th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="empty" id="empty" style="display:none">Noch keine Blöcke. Klick „+ BLOCK" oder „📋 IMPORT"!</div>
+  </div>
+</div>
+
+<!-- MODAL: ADD -->
+<div class="overlay" id="m-add">
+  <div class="modal">
+    <h2>⛏ BLOCK HINZUFÜGEN</h2>
+    <div class="fg"><label>Block-Name</label><input type="text" id="a-name" placeholder="z.B. Cobblestone"></div>
+    <div class="fg"><label>Benötigte Menge (laut Schematic)</label><input type="number" id="a-need" placeholder="z.B. 3000" min="1"></div>
+    <div class="mactions">
+      <button class="btn btn-o" onclick="closeM()">ABBRECHEN</button>
+      <button class="btn btn-g" onclick="addBlock()">HINZUFÜGEN</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: IMPORT -->
+<div class="overlay" id="m-imp">
+  <div class="modal">
+    <h2>📋 LISTE IMPORTIEREN</h2>
+    <p class="mhint">Ein Block pro Zeile. Format: <strong>Blockname: Menge</strong><br>Beispiel:<br>Cobblestone: 3000<br>Oak Planks: 1500</p>
+    <div class="fg"><textarea id="imp-txt" placeholder="Cobblestone: 3000&#10;Oak Planks: 1500&#10;Stone Bricks: 800"></textarea></div>
+    <div class="mactions">
+      <button class="btn btn-o" onclick="closeM()">ABBRECHEN</button>
+      <button class="btn btn-g" onclick="importBlocks()">IMPORTIEREN</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ── CONFIG (bereits eingetragen!) ──
+const URL_ = 'https://zbvldocodwuiblunblwq.supabase.co';
+const KEY_ = 'sb_publishable_cH7FjMZajXdCsYwgsG7dvQ___7d6XSW';
+const PW_  = 'minecraft123'; // <-- Passwort hier ändern falls gewünscht
+
+let blocks = [], authed = false;
+
+function checkPw() {
+  if (document.getElementById('pw-in').value === PW_) {
+    authed = true; closeM(); 
+    document.getElementById('app').style.display = 'block';
+    loadBlocks();
+  } else {
+    document.getElementById('pw-err').style.display = 'block';
+  }
+}
+
+async function api(path, method='GET', body=null) {
+  const r = await fetch(URL_ + '/rest/v1/' + path, {
+    method,
+    headers: {
+      'apikey': KEY_, 'Authorization': 'Bearer ' + KEY_,
+      'Content-Type': 'application/json',
+      'Prefer': method === 'POST' ? 'return=representation' : ''
+    },
+    body: body ? JSON.stringify(body) : null
+  });
+  if (!r.ok) throw new Error(await r.text());
+  if (r.status === 204) return null;
+  return r.json();
+}
+
+async function loadBlocks() {
+  try {
+    blocks = await api('blocks?select=*&order=created_at.asc');
+    setStatus(1); render(); updateStats();
+  } catch(e) { setStatus(0); toast('Verbindungsfehler! Supabase nicht erreichbar.', 1); }
+}
+
+async function addBlock() {
+  const n = document.getElementById('a-name').value.trim();
+  const d = parseInt(document.getElementById('a-need').value);
+  if (!n || !d || d < 1) { toast('Name und Menge eingeben!', 1); return; }
+  try {
+    await api('blocks', 'POST', {name: n, needed: d, collected: 0});
+    closeM();
+    document.getElementById('a-name').value = '';
+    document.getElementById('a-need').value = '';
+    toast('✓ ' + n + ' hinzugefügt!');
+    loadBlocks();
+  } catch(e) { toast('Fehler: ' + e.message, 1); }
+}
+
+async function addAmt(id, name) {
+  const inp = document.getElementById('i-' + id);
+  const amt = parseInt(inp.value);
+  if (!amt || amt < 1) { toast('Bitte eine Zahl eingeben!', 1); return; }
+  try {
+    const b = blocks.find(x => x.id === id);
+    const nc = (b.collected || 0) + amt;
+    await api('blocks?id=eq.' + id, 'PATCH', {collected: nc});
+    await api('log', 'POST', {block_id: id, amount: amt});
+    inp.value = '';
+    toast('+' + amt.toLocaleString('de') + ' ' + name + ' ✓');
+    loadBlocks();
+  } catch(e) { toast('Fehler: ' + e.message, 1); }
+}
+
+async function delBlock(id, name) {
+  if (!confirm('Block "' + name + '" wirklich löschen?')) return;
+  try {
+    await api('blocks?id=eq.' + id, 'DELETE');
+    toast('🗑 ' + name + ' gelöscht');
+    loadBlocks();
+  } catch(e) { toast('Fehler', 1); }
+}
+
+async function importBlocks() {
+  const txt = document.getElementById('imp-txt').value.trim();
+  if (!txt) return;
+  let cnt = 0;
+  for (const line of txt.split('\n')) {
+    const m = line.trim().match(/^(.+?)[\s:]+(\d+)\s*$/);
+    if (!m) continue;
+    try { await api('blocks', 'POST', {name: m[1].trim(), needed: parseInt(m[2]), collected: 0}); cnt++; } catch(e) {}
+  }
+  closeM();
+  document.getElementById('imp-txt').value = '';
+  toast('✓ ' + cnt + ' Blöcke importiert!');
+  loadBlocks();
+}
+
+function render() {
+  const q = document.getElementById('sinput').value.toLowerCase();
+  const rows = blocks.filter(b => b.name.toLowerCase().includes(q));
+  const tb = document.getElementById('tbody');
+  document.getElementById('empty').style.display = rows.length ? 'none' : 'block';
+  if (!rows.length) { tb.innerHTML = ''; return; }
+  tb.innerHTML = rows.map(b => {
+    const ne = b.needed||0, co = b.collected||0, mi = Math.max(0, ne-co);
+    const pct = ne > 0 ? Math.min(100, Math.round(co/ne*100)) : 0;
+    const done = mi === 0;
+    const bc = pct >= 100 ? '#3fb950' : pct >= 50 ? '#d29922' : '#3fb950';
+    return `<tr class="${done?'done':''}">
+      <td class="bname">${e(b.name)}</td>
+      <td class="num y">${ne.toLocaleString('de')}</td>
+      <td class="num g">${co.toLocaleString('de')}</td>
+      <td class="num ${done?'done':'r'}">${done ? '✓ FERTIG' : mi.toLocaleString('de')}</td>
+      <td><div class="rbar"><div class="rtrack"><div class="rfill" style="width:${pct}%;background:${bc}"></div></div><div class="rpct">${pct}%</div></div></td>
+      <td><div class="addctrl">
+        <input class="addnum" type="number" id="i-${b.id}" placeholder="50" min="1"
+          onkeydown="if(event.key==='Enter')addAmt('${b.id}','${e(b.name)}')">
+        <button class="addbtn" onclick="addAmt('${b.id}','${e(b.name)}')">+ ADD</button>
+      </div></td>
+      <td><button class="delbtn" onclick="delBlock('${b.id}','${e(b.name)}')">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function updateStats() {
+  const tot = blocks.reduce((s,b) => s+(b.needed||0), 0);
+  const col = blocks.reduce((s,b) => s+(b.collected||0), 0);
+  const mis = Math.max(0, tot-col);
+  const don = blocks.filter(b => (b.collected||0) >= (b.needed||0)).length;
+  const pct = tot > 0 ? Math.min(100, Math.round(col/tot*100)) : 0;
+  document.getElementById('s-total').textContent = tot.toLocaleString('de');
+  document.getElementById('s-col').textContent   = col.toLocaleString('de');
+  document.getElementById('s-miss').textContent  = mis.toLocaleString('de');
+  document.getElementById('s-done').textContent  = don + '/' + blocks.length;
+  document.getElementById('gbar').style.width    = pct + '%';
+  document.getElementById('ppct').textContent    = pct + '%';
+}
+
+function openM(id) { document.getElementById(id).classList.add('open'); }
+function closeM() { document.querySelectorAll('.overlay').forEach(m => m.classList.remove('open')); }
+function showAdd()    { openM('m-add'); }
+function showImport() { openM('m-imp'); }
+function setStatus(ok) {
+  const el = document.getElementById('sbadge');
+  el.textContent = ok ? 'VERBUNDEN ✓' : 'OFFLINE ✗';
+  el.className = 'badge ' + (ok ? 'ok' : 'no');
+}
+function toast(msg, err=0) {
+  const c = document.getElementById('toasts');
+  const d = document.createElement('div');
+  d.className = 'toast' + (err ? ' err' : '');
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), 3000);
+}
+function e(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+document.querySelectorAll('.overlay').forEach(o => o.addEventListener('click', ev => {
+  if (ev.target === o && o.id !== 'm-pw') closeM();
+}));
+
+// Auto-reload alle 30 Sekunden
+setInterval(() => { if (authed) loadBlocks(); }, 30000);
+</script>
+</body>
+</html>
